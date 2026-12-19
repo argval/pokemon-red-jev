@@ -2,6 +2,24 @@
 
 Run Pokémon Red locally with a short-term goal planner and Jev action selection, or choose actions yourself in the terminal. Python executes the actions through PyBoy and verifies progress from game state. The local dashboard shows the game, story task, team, and latest decision.
 
+<!-- TODO: add demo GIF -->
+
+## How it works
+
+The core idea is to separate *deciding what to do next* from *pressing the buttons* — and to never take a model's word for it that something worked.
+
+1. **Plan** — A planner (an LLM over HTTP, the Codex or Cursor CLI, built-in story goals, or off entirely) looks at the current situation and returns one small, validated short-term goal — narrower than the full story milestone, so a failure can be recovered from without pretending the whole quest succeeded.
+2. **Generate candidates** — Python reads the game state from RAM via PyBoy (map and coordinates, screen text, party and bag, event flags, badges, battle facts) and generates the actions that are actually reachable right now: overworld routes across rooms and terrain, dialogue and menu choices, field moves, battle moves with damage and switch-in facts.
+3. **Choose** — Jev (via the TypeSafe API) picks among those candidates — or you do, in manual mode, from the same candidate list. Routine single choices and clear story routes can bypass the models altogether.
+4. **Execute and verify** — Python sends ordinary button inputs through PyBoy, then checks RAM to see whether progress actually happened. A model's claim of success never completes a task by itself.
+5. **Recover** — Low HP, goal expiry, stalled progress, or an unavailable focus triggers replanning, and route/action failure memory is kept so replanning can't erase the evidence of a loop. Emulator and agent state are checkpointed atomically, so a run can be saved and resumed.
+
+A local SDL2 dashboard (1280×720, ROM-font text) shows the game, story task, team, and latest decision; `--headless` skips it. There is no web server or video upload — live model modes send game context to their providers, while manual mode and the scripted offline demo need no keys at all.
+
+**What it can do today:** goal validation and recovery, room and terrain navigation, field moves and puzzles, menus, team/training support, catching, PC/shop recovery, and battle choices grounded in Gen I move rules and current battle state.
+
+**Honest limits:** this does not establish full autonomous story completion, which remains unverified. Real-ROM regression checks cover the opening through Oak's Parcel and the Pokédex; later puzzles, training, and recovery are covered by seeded scenarios that validate specific controls and states, not natural autonomous arrival there. Gameplay needs your own supported ROM and generated symbols (neither is bundled), model inference pauses the emulator, and the Codex/Cursor planners add CLI latency and rely on their own sign-in. See [validation coverage and limits](docs/development.md#how-to-validate-a-change) before interpreting results.
+
 ## Start here
 
 | You want to… | Guide |
